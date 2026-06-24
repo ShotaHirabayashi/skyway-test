@@ -1,5 +1,6 @@
 const { nowInSec, SkyWayAuthToken, SkyWayContext, SkyWayRoom, SkyWayStreamFactory, uuidV4 } = skyway_room;
 
+// SkyWayAuthToken クラスを使って、SkyWay の認証トークンを生成します。
 const token = new SkyWayAuthToken({
     jti: uuidV4(),
     iat: nowInSec(),
@@ -27,7 +28,6 @@ const token = new SkyWayAuthToken({
                             },
                         },
                     ],
-
                     sfuBots: [
                         {
                             actions: ['write'],
@@ -53,11 +53,13 @@ const token = new SkyWayAuthToken({
     const myId = document.getElementById('my-id');
     const joinButton = document.getElementById('join');
 
+    // カメラ映像、マイク音声の取得
     const { audio, video } =
         await SkyWayStreamFactory.createMicrophoneAudioAndCameraStream();
     video.attach(localVideo);
     await localVideo.play();
 
+    // room の作成と入室
     joinButton.onclick = async () => {
         if (roomNameInput.value === '') return;
 
@@ -66,13 +68,15 @@ const token = new SkyWayAuthToken({
             type: 'p2p',
             name: roomNameInput.value,
         });
+        // 自分の ID を表示するために、me.id を span 要素に格納します。
         const me = await room.join();
-
         myId.textContent = me.id;
 
+        // 自分の映像と音声を publish する
         await me.publish(audio);
         await me.publish(video);
 
+        // 相手の映像と音声を subscribe する
         const subscribeAndAttach = (publication) => {
             if (publication.publisher.id === me.id) return;
 
@@ -80,6 +84,7 @@ const token = new SkyWayAuthToken({
             subscribeButton.textContent = `${publication.publisher.id}: ${publication.contentType}`;
             buttonArea.appendChild(subscribeButton);
 
+            // subscribe ボタンが押されたら、相手の映像と音声を subscribe する
             subscribeButton.onclick = async () => {
                 const { stream } = await me.subscribe(publication.id);
 
@@ -103,8 +108,8 @@ const token = new SkyWayAuthToken({
                 remoteMediaArea.appendChild(newMedia);
             };
         };
-
         room.publications.forEach(subscribeAndAttach);
         room.onStreamPublished.add((e) => subscribeAndAttach(e.publication));
     };
 })();
+
